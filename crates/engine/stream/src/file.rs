@@ -44,6 +44,76 @@ pub fn open(sample: &ir::Sample) -> io::Result<(Arc<dyn Source>, SampleFmt)> {
     opened(sample).map(|o| (o.source, o.fmt))
 }
 
+/// A sample opened the way the engine reads it: packed PCM, one frame run at a time.
+///
+/// The bytes are the store's layout ([`SampleFmt`]): little-endian `i16`, packed
+/// `i24`, or `f32`, interleaved. Compressed and encrypted sources are already
+/// decoded and decrypted.
+pub struct SampleReader {
+    source: Arc<dyn Source>,
+    fmt: SampleFmt,
+    rate: u32,
+    frames: u64,
+}
+
+impl SampleReader {
+    /// Opens `sample` and reads its header.
+    ///
+    /// # Errors
+    /// As [`open`].
+    pub fn open(sample: &ir::Sample) -> io::Result<Self> {
+        Ok(Self::from_opened(opened(sample)?))
+    }
+
+    /// [`open`] through `files`, so a monolith or bank is opened once.
+    ///
+    /// # Errors
+    /// As [`open`].
+    pub fn open_shared(files: &Files, sample: &ir::Sample) -> io::Result<Self> {
+        let file = match files.0.get(&sample.file) {
+            Some(file) => Arc::clone(file),
+            None => Arc::new(random_access(&sample.file)?),
+        };
+        Ok(Self::from_opened(opened_in(sample, file)?))
+    }
+
+    fn from_opened(opened: Opened) -> Self {
+        Self {
+            source: opened.source,
+            fmt: opened.fmt,
+            rate: opened.rate,
+            frames: opened.frames,
+        }
+    }
+
+    /// Stored layout of [`Self::read_packed`].
+    #[must_use]
+    pub fn fmt(&self) -> SampleFmt {
+        self.fmt
+    }
+
+    /// Frames per second named by the header, or by the instrument when the
+    /// header has none.
+    #[must_use]
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    /// Frames the header (or the instrument, for headerless PCM) says are here.
+    #[must_use]
+    pub fn frames(&self) -> u64 {
+        self.frames
+    }
+
+    /// Fills `out` with packed frames `first..`, as [`Source::read`].
+    ///
+    /// # Errors
+    /// When the read fails. `out.len()` is a whole number of frames.
+    pub fn read_packed(&self, first: u64, out: &mut [u8]) -> io::Result<()> {
+        self.source.read(first, out)
+    }
+}
+
 /// The sample a script names by path (`set_sample`): the whole file, its
 /// length and rate read from the header.
 ///

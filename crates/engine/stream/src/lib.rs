@@ -20,7 +20,7 @@ pub use codec::{
     ByteRegion, ByteRegionReader, ByteTransform, OpenedSample, SampleCodec, SampleCodecRegistry,
     register_codec,
 };
-pub use file::{Files, decode, describe, header, open};
+pub use file::{Files, SampleReader, decode, describe, header, open};
 pub use fmt::{Encoding, MAX_CHANNELS, Mix, SampleFmt};
 pub use probe::fast_storage;
 pub use sample::{Decoded, PAGE_FRAMES, Read, Sample, SampleId};

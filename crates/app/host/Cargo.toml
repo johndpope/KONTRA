@@ -78,6 +78,10 @@ name = "render"
 required-features = ["compat"]
 
 [[example]]
+name = "dump"
+required-features = ["compat"]
+
+[[example]]
 name = "ui_tree"
 required-features = ["compat"]
 

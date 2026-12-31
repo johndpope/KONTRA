@@ -5,6 +5,7 @@
 pub mod align;
 pub mod browser;
 pub mod channel_mixer;
+pub mod dump;
 pub mod edit;
 pub mod instrument;
 pub use instrument::{PartLoadSummary, ScriptSlotStatus};
